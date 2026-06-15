@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة تحكم Libyano Chat</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #080e0c; --sidebar: #060c09; --card: #0d1613;
+            --gold: #D4A017; --gold-dark: #b8860b; --text: #e0e0e0;
+            --text2: #8899aa; --danger: #e74c3c; --success: #2ecc71;
+            --warning: #f39c12; --info: #3498db; --purple: #9b59b6;
+            --border: rgba(212,160,23,0.2); --radius: 16px; --radius-sm: 12px;
+            --shadow: 0 8px 32px rgba(0,0,0,0.4); --shadow-lg: 0 16px 48px rgba(0,0,0,0.6);
+            --transition: 0.25s ease;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Cairo', sans-serif; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; -webkit-font-smoothing: antialiased; }
+
+        .sidebar { width: 280px; background: var(--sidebar); border-left: 1px solid var(--border); padding: 20px 0; position: fixed; top: 0; right: 0; bottom: 0; z-index: 100; display: flex; flex-direction: column; overflow-y: auto; box-shadow: 2px 0 20px rgba(0,0,0,0.3); }
+        .sidebar::-webkit-scrollbar { width: 3px; } .sidebar::-webkit-scrollbar-thumb { background: rgba(212,160,23,0.2); border-radius: 10px; }
+        .sidebar-logo { padding: 24px 20px; border-bottom: 1px solid var(--border); text-align: center; margin-bottom: 8px; }
+        .sidebar-logo .logo-icon { font-size: 2.5rem; color: var(--gold); margin-bottom: 8px; display: block; }
+        .sidebar-logo h2 { background: linear-gradient(135deg, #F5E6B8, var(--gold)); -webkit-background-clip: text; background-clip: text; color: transparent; font-size: 1.6rem; font-weight: 800; }
+        .sidebar-logo .admin-label { color: var(--text2); font-size: 0.7rem; margin-top: 4px; letter-spacing: 1px; }
+        .sidebar-nav { flex: 1; padding: 8px 14px; }
+        .sidebar-nav .nav-section { color: var(--text2); font-size: 0.65rem; font-weight: 600; padding: 12px 16px 6px; text-transform: uppercase; letter-spacing: 1px; }
+        .sidebar-nav a { display: flex; align-items: center; gap: 14px; padding: 13px 18px; color: var(--text2); text-decoration: none; border-radius: 14px; margin-bottom: 4px; cursor: pointer; font-size: 0.9rem; font-weight: 500; transition: var(--transition); }
+        .sidebar-nav a:hover { background: rgba(212,160,23,0.08); color: var(--text); }
+        .sidebar-nav a.active { background: rgba(212,160,23,0.15); color: var(--gold); font-weight: 600; box-shadow: 0 2px 10px rgba(212,160,23,0.1); }
+        .sidebar-nav a i { width: 22px; text-align: center; font-size: 1.1rem; }
+        .sidebar-nav a .badge-count { background: var(--danger); color: white; padding: 2px 8px; border-radius: 12px; font-size: 0.65rem; font-weight: 700; margin-right: auto; }
+        .sidebar-footer { padding: 18px 20px; border-top: 1px solid var(--border); }
+        .admin-info { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+        .admin-avatar { width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(135deg, var(--gold), var(--gold-dark)); display: flex; align-items: center; justify-content: center; color: #0a1410; font-weight: 700; font-size: 1.1rem; }
+        .admin-details .admin-name { font-size: 0.85rem; font-weight: 600; color: var(--text); } .admin-details .admin-role { font-size: 0.65rem; color: var(--gold); }
+        .btn-logout { width: 100%; padding: 12px; background: rgba(231,76,60,0.12); color: var(--danger); border: 1px solid rgba(231,76,60,0.25); border-radius: 14px; cursor: pointer; font-family: 'Cairo'; font-weight: 600; font-size: 0.85rem; transition: var(--transition); display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn-logout:hover { background: rgba(231,76,60,0.2); }
+
+        .main-content { flex: 1; margin-right: 280px; min-height: 100vh; }
+        .topbar { background: var(--sidebar); padding: 18px 28px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 50; backdrop-filter: blur(20px); }
+        .topbar h1 { font-size: 1.4rem; font-weight: 700; } .topbar-time { color: var(--text2); font-size: 0.8rem; }
+        .topbar-actions { display: flex; gap: 10px; align-items: center; }
+        .btn-refresh { padding: 8px 16px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 12px; color: var(--text); font-family: 'Cairo'; cursor: pointer; font-size: 0.8rem; transition: var(--transition); display: flex; align-items: center; gap: 6px; }
+        .btn-refresh:hover { background: rgba(212,160,23,0.1); border-color: var(--gold); }
+
+        .page { padding: 28px; display: none; animation: pageIn 0.3s ease; } .page.active { display: block; }
+        @keyframes pageIn { from { opacity: 0; transform: translateY(8px); } }
+
+        .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; margin-bottom: 28px; }
+        .stat-box { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow); transition: var(--transition); position: relative; overflow: hidden; }
+        .stat-box::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+        .stat-box.users::before { background: var(--info); } .stat-box.messages::before { background: var(--warning); } .stat-box.monthly::before { background: var(--gold); } .stat-box.stories::before { background: var(--purple); } .stat-box.blocked::before { background: var(--danger); }
+        .stat-box:hover { border-color: rgba(212,160,23,0.5); transform: translateY(-3px); box-shadow: var(--shadow-lg); }
+        .stat-box .stat-icon { width: 48px; height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center; margin-bottom: 14px; font-size: 1.2rem; }
+        .stat-icon.blue { background: rgba(52,152,219,0.2); color: var(--info); } .stat-icon.orange { background: rgba(243,156,18,0.2); color: var(--warning); } .stat-icon.gold { background: rgba(212,160,23,0.2); color: var(--gold); } .stat-icon.purple { background: rgba(155,89,182,0.2); color: var(--purple); } .stat-icon.red { background: rgba(231,76,60,0.2); color: var(--danger); }
+        .stat-box .stat-value { font-size: 2.2rem; font-weight: 800; line-height: 1; } .stat-box .stat-label { font-size: 0.78rem; color: var(--text2); margin-top: 6px; font-weight: 500; }
+        .stat-box .stat-change { font-size: 0.7rem; margin-top: 4px; font-weight: 600; } .stat-change.up { color: var(--success); }
+
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); margin-bottom: 24px; }
+        .card-header { padding: 18px 22px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
+        .card-header h3 { font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; gap: 10px; } .card-header h3 i { color: var(--gold); }
+        .search-input, .filter-select { padding: 10px 16px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 12px; color: var(--text); font-family: 'Cairo'; font-size: 0.82rem; outline: none; transition: var(--transition); }
+        .search-input:focus, .filter-select:focus { border-color: var(--gold); box-shadow: 0 0 15px rgba(212,160,23,0.1); }
+        .filter-select { cursor: pointer; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath fill='%23D4A017' d='M5 7L1 3h8z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: left 12px center; padding-left: 32px; }
+
+        .table-wrapper { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 800px; }
+        thead th { padding: 14px 16px; text-align: right; font-size: 0.72rem; color: var(--text2); font-weight: 600; background: rgba(212,160,23,0.03); border-bottom: 1px solid var(--border); white-space: nowrap; }
+        tbody td { padding: 14px 16px; font-size: 0.82rem; border-bottom: 1px solid rgba(255,255,255,0.02); vertical-align: middle; }
+        tbody tr:hover td { background: rgba(255,255,255,0.015); }
+
+        .user-cell { display: flex; align-items: center; gap: 12px; }
+        .user-avatar-xs { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, var(--gold), var(--gold-dark)); display: flex; align-items: center; justify-content: center; overflow: hidden; font-weight: 700; color: #0a1410; font-size: 0.85rem; flex-shrink: 0; border: 2px solid rgba(212,160,23,0.3); }
+        .user-avatar-xs img { width: 100%; height: 100%; object-fit: cover; }
+        .badge { padding: 5px 12px; border-radius: 20px; font-size: 0.68rem; font-weight: 600; display: inline-block; white-space: nowrap; }
+        .badge-success { background: rgba(46,204,113,0.2); color: var(--success); border: 1px solid rgba(46,204,113,0.3); } .badge-danger { background: rgba(231,76,60,0.2); color: var(--danger); border: 1px solid rgba(231,76,60,0.3); } .badge-warning { background: rgba(243,156,18,0.2); color: var(--warning); border: 1px solid rgba(243,156,18,0.3); }
+
+        .btn { padding: 8px 16px; border-radius: 10px; border: none; cursor: pointer; font-family: 'Cairo'; font-size: 0.74rem; font-weight: 600; transition: var(--transition); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; } .btn:active { transform: scale(0.94); }
+        .btn-danger { background: var(--danger); color: white; } .btn-warning { background: var(--warning); color: #000; } .btn-success { background: var(--success); color: white; } .btn-info { background: var(--info); color: white; }
+        .btn-sm { padding: 6px 12px; font-size: 0.7rem; } .btn-xs { padding: 4px 10px; font-size: 0.65rem; border-radius: 8px; }
+
+        .pagination { display: flex; justify-content: center; gap: 8px; padding: 18px; }
+        .pagination button { padding: 9px 16px; background: var(--card); border: 1px solid var(--border); color: var(--text); border-radius: 10px; cursor: pointer; font-family: 'Cairo'; font-size: 0.82rem; transition: var(--transition); }
+        .pagination button:hover { border-color: var(--gold); } .pagination button.active { background: var(--gold); color: #0a1410; border-color: var(--gold); font-weight: 700; }
+
+        .msg-item { padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,0.02); } .msg-item:hover { background: rgba(255,255,255,0.015); }
+        .msg-sender { color: var(--gold); font-weight: 600; font-size: 0.88rem; } .msg-body { margin: 8px 0; font-size: 0.86rem; } .msg-body img { max-width: 140px; border-radius: 10px; cursor: pointer; } .msg-meta { font-size: 0.68rem; color: var(--text2); }
+
+        .story-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
+        .story-card-admin { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); transition: var(--transition); }
+        .story-card-admin:hover { border-color: rgba(212,160,23,0.4); } .story-card-admin img { width: 100%; height: 200px; object-fit: cover; background: #0a0a0a; }
+        .story-card-admin .story-body { padding: 16px; } .story-card-admin .story-body strong { display: block; margin-bottom: 6px; font-size: 0.9rem; } .story-card-admin .story-body p { color: var(--text2); font-size: 0.8rem; margin-bottom: 10px; }
+        .story-card-admin .story-stats { display: flex; gap: 16px; font-size: 0.72rem; color: var(--text2); margin-bottom: 10px; }
+
+        .summary-grid { display: flex; flex-wrap: wrap; gap: 14px; padding: 18px; }
+        .summary-item { flex: 1; min-width: 150px; text-align: center; padding: 18px 14px; background: var(--card); border-radius: var(--radius-sm); border: 1px solid var(--border); }
+        .summary-item .value { font-size: 2.2rem; font-weight: 800; } .summary-item .label { font-size: 0.72rem; color: var(--text2); margin-top: 4px; }
+
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 200; justify-content: center; align-items: center; padding: 20px; }
+        .modal-overlay.show { display: flex; }
+        .modal-box { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 32px; width: 90%; max-width: 460px; text-align: center; box-shadow: var(--shadow-lg); animation: modalIn 0.3s ease; }
+        @keyframes modalIn { from { opacity: 0; transform: scale(0.9); } }
+        .modal-box h3 { margin-bottom: 10px; font-size: 1.2rem; } .modal-box p { color: var(--text2); font-size: 0.88rem; margin-bottom: 24px; }
+        .modal-actions { display: flex; gap: 12px; justify-content: center; }
+
+        .login-page { display: flex; justify-content: center; align-items: center; min-height: 100vh; width: 100%; background: var(--bg); padding: 20px; }
+        .login-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 44px 32px; width: 90%; max-width: 420px; text-align: center; box-shadow: var(--shadow-lg); }
+        .login-card .login-icon { font-size: 3.5rem; color: var(--gold); margin-bottom: 16px; display: block; }
+        .login-card h2 { color: var(--gold); margin-bottom: 6px; font-size: 1.6rem; } .login-card .login-subtitle { color: var(--text2); font-size: 0.82rem; margin-bottom: 28px; }
+        .login-card input { width: 100%; padding: 14px 18px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 14px; color: var(--text); font-family: 'Cairo'; font-size: 0.9rem; outline: none; margin-bottom: 16px; direction: ltr; }
+        .login-card input:focus { border-color: var(--gold); }
+        .login-card .btn-login { width: 100%; padding: 15px; background: linear-gradient(135deg, var(--gold), var(--gold-dark)); color: #0a1410; border: none; border-radius: 30px; font-family: 'Cairo'; font-weight: 700; font-size: 1rem; cursor: pointer; }
+        .login-error { color: var(--danger); font-size: 0.8rem; margin-top: 14px; }
+
+        .toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); background: var(--card); border: 1px solid var(--border); padding: 14px 28px; border-radius: 30px; color: var(--text); z-index: 300; font-size: 0.85rem; box-shadow: var(--shadow-lg); animation: toastIn 0.35s ease; }
+        @keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(-25px); } }
+
+        @media (max-width: 768px) {
+            .sidebar { width: 60px; padding: 12px 4px; }
+            .sidebar-logo h2, .sidebar-logo .admin-label, .sidebar-nav a span, .sidebar-nav .nav-section, .sidebar-footer .admin-details, .sidebar-footer .btn-logout span, .sidebar-nav a .badge-count { display: none; }
+            .sidebar-nav a { justify-content: center; padding: 14px; }
+            .main-content { margin-right: 60px; } .stats-row { grid-template-columns: repeat(2,1fr); gap: 10px; } .stat-box { padding: 16px; } .stat-box .stat-value { font-size: 1.6rem; }
+            .page { padding: 16px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="login-page" id="loginPage">
+    <div class="login-card">
+        <i class="fas fa-shield-alt login-icon"></i><h2>لوحة التحكم</h2><p class="login-subtitle">Libyano Chat - Admin Panel</p>
+        <input type="email" id="adminEmail" placeholder="البريد الالكتروني" dir="ltr">
+        <input type="password" id="adminPassword" placeholder="كلمة المرور" dir="ltr">
+        <button class="btn-login" onclick="doLogin()"><i class="fas fa-sign-in-alt"></i> تسجيل الدخول</button>
+        <div class="login-error" id="loginError"></div>
+    </div>
+</div>
+
+<div id="dashboard" style="display:none;">
+    <aside class="sidebar">
+        <div class="sidebar-logo"><i class="fas fa-moon logo-icon"></i><h2>Libyano</h2><p class="admin-label">ADMIN PANEL</p></div>
+        <nav class="sidebar-nav">
+            <div class="nav-section">الرئيسية</div>
+            <a class="active" data-page="stats" onclick="switchPage('stats')"><i class="fas fa-chart-bar"></i> <span>الاحصائيات</span></a>
+            <div class="nav-section">الادارة</div>
+            <a data-page="users" onclick="switchPage('users')"><i class="fas fa-users"></i> <span>المستخدمين</span><span class="badge-count" id="totalUsersBadge">0</span></a>
+            <a data-page="chat" onclick="switchPage('chat')"><i class="fas fa-comments"></i> <span>الدردشة</span></a>
+            <a data-page="stories" onclick="switchPage('stories')"><i class="fas fa-film"></i> <span>الستوريات</span></a>
+            <a data-page="radar" onclick="switchPage('radar')"><i class="fas fa-map-marker-alt"></i> <span>الرادار</span></a>
+            <a data-page="security" onclick="switchPage('security')"><i class="fas fa-shield-alt"></i> <span>اسئلة الامان</span></a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="admin-info"><div class="admin-avatar"><i class="fas fa-user-shield"></i></div><div class="admin-details"><div class="admin-name">مدير النظام</div><div class="admin-role">Administrator</div></div></div>
+            <button class="btn-logout" onclick="doLogout()"><i class="fas fa-sign-out-alt"></i> <span>تسجيل الخروج</span></button>
+        </div>
+    </aside>
+    <main class="main-content">
+        <div class="topbar"><h1 id="pageTitle">الاحصائيات</h1><div class="topbar-actions"><button class="btn-refresh" onclick="refreshAll()"><i class="fas fa-sync-alt"></i> تحديث</button><span class="topbar-time" id="clock"></span></div></div>
+
+        <!-- صفحة الاحصائيات - 5 بطاقات فقط -->
+        <div class="page active" id="page-stats">
+            <div class="stats-row">
+                <div class="stat-box users"><div class="stat-icon blue"><i class="fas fa-users"></i></div><div class="stat-value" id="sTotalUsers">0</div><div class="stat-label">اجمالي المستخدمين المسجلين</div><div class="stat-change up" id="sTotalUsersChange"></div></div>
+                <div class="stat-box messages"><div class="stat-icon orange"><i class="fas fa-envelope"></i></div><div class="stat-value" id="sMsgToday">0</div><div class="stat-label">رسائل اليوم</div></div>
+                <div class="stat-box monthly"><div class="stat-icon gold"><i class="fas fa-calendar-alt"></i></div><div class="stat-value" id="sMsgMonth">0</div><div class="stat-label">رسائل هذا الشهر</div></div>
+                <div class="stat-box stories"><div class="stat-icon purple"><i class="fas fa-film"></i></div><div class="stat-value" id="sStoriesToday">0</div><div class="stat-label">ستوريات اليوم</div></div>
+                <div class="stat-box blocked"><div class="stat-icon red"><i class="fas fa-ban"></i></div><div class="stat-value" id="sBlocked">0</div><div class="stat-label">مستخدمين محظورين</div></div>
+            </div>
+        </div>
+
+        <!-- صفحة المستخدمين مع ملخص النشطين -->
+        <div class="page" id="page-users">
+            <div class="card" style="margin-bottom: 20px; background: linear-gradient(135deg, rgba(212,160,23,0.1), rgba(212,160,23,0.05)); border: 1px solid var(--gold);">
+                <div class="card-header"><h3><i class="fas fa-user-check" style="color: var(--success);"></i> ملخص نشاط المستخدمين</h3></div>
+                <div class="summary-grid">
+                    <div class="summary-item"><div class="value" style="color: var(--success);" id="usersOnlineCount">0</div><div class="label">متصل الان</div></div>
+                    <div class="summary-item"><div class="value" style="color: var(--warning);" id="usersInactiveCount">0</div><div class="label">غير نشط</div></div>
+                    <div class="summary-item"><div class="value" style="color: var(--danger);" id="usersBlockedCount">0</div><div class="label">محظور</div></div>
+                    <div class="summary-item"><div class="value" style="color: var(--gold);" id="usersActive24hCount">0</div><div class="label">نشط خلال 24 ساعة</div></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header"><h3><i class="fas fa-users"></i> ادارة المستخدمين</h3>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                        <select class="filter-select" id="userFilter" onchange="loadUsers()"><option value="all">الكل</option><option value="online">نشط</option><option value="blocked">محظور</option><option value="inactive">غير نشط</option></select>
+                        <input class="search-input" id="userSearch" placeholder="بحث بالاسم، البريد، الهاتف..." oninput="loadUsers()">
+                    </div>
+                </div>
+                <div class="table-wrapper"><table><thead><tr><th>المستخدم</th><th>البريد / الهاتف</th><th>سؤال الامان</th><th>تاريخ التسجيل</th><th>الحالة</th><th>اخر ظهور</th><th>اجراءات</th></tr></thead><tbody id="usersTable"></tbody></table></div>
+                <div class="pagination" id="usersPages"></div>
+            </div>
+        </div>
+
+        <div class="page" id="page-chat">
+            <div class="card"><div class="card-header"><h3><i class="fas fa-comments"></i> مراقبة الرسائل (اخر 100 رسالة)</h3><input class="search-input" id="msgSearch" placeholder="بحث في نصوص الرسائل..." oninput="loadMessages()"></div><div id="messagesList" style="max-height:70vh;overflow-y:auto;"></div></div>
+        </div>
+
+        <div class="page" id="page-stories"><div class="story-grid" id="storiesGrid"></div></div>
+
+        <div class="page" id="page-radar">
+            <div class="card"><div class="card-header"><h3><i class="fas fa-map-marker-alt"></i> المستخدمين مع الموقع الجغرافي</h3></div>
+            <div class="table-wrapper"><table><thead><tr><th>المستخدم</th><th>خط العرض</th><th>خط الطول</th><th>الدقة</th><th>اخر تحديث</th><th>الخريطة</th><th>اجراءات</th></tr></thead><tbody id="radarTable"></tbody></table></div></div>
+        </div>
+
+        <div class="page" id="page-security">
+            <div class="card"><div class="card-header"><h3><i class="fas fa-shield-alt"></i> اسئلة الامان للمستخدمين</h3></div>
+            <div class="table-wrapper"><table><thead><tr><th>المستخدم</th><th>الهاتف</th><th>سؤال الامان</th><th>الاجابة</th><th>طلب اعادة تعيين</th></tr></thead><tbody id="securityTable"></tbody></table></div></div>
+        </div>
+    </main>
+</div>
+
+<div class="modal-overlay" id="modalConfirm">
+    <div class="modal-box"><h3 id="modalTitle">تاكيد</h3><p id="modalMsg"></p><div class="modal-actions"><button class="btn btn-danger" id="modalBtn">تاكيد</button><button class="btn" style="background:#555;color:white;" onclick="closeModal()">الغاء</button></div></div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js";
+    import { getDatabase, ref, get, update, remove } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-database.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyCsO5Og1ZbDd0yimjWSBKTW-3Q_BbuTeQg",
+        authDomain: "libyano-chat-3fc6a.firebaseapp.com",
+        databaseURL: "https://libyano-chat-3fc6a-default-rtdb.firebaseio.com",
+        projectId: "libyano-chat-3fc6a",
+        storageBucket: "libyano-chat-3fc6a.firebasestorage.app",
+        messagingSenderId: "789123509031",
+        appId: "1:789123509031:web:afc0dfaa23035a17515702"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const ADMIN = { email: "admin@libyano.app", pass: "Admin@2024Secure" };
+
+    let allUsers = {}, allMsgs = [], allStories = [], currentPage = 1;
+    const PER_PAGE = 20;
+    let autoRefreshInterval = null;
+
+    setInterval(() => { document.getElementById('clock').textContent = new Date().toLocaleString('ar-LY', { weekday:'long', year:'numeric', month:'long', day:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit' }); }, 1000);
+
+    window.doLogin = () => {
+        if (document.getElementById('adminEmail').value.trim() === ADMIN.email && document.getElementById('adminPassword').value === ADMIN.pass) {
+            localStorage.setItem('adminAuth', 'true'); localStorage.setItem('adminLoginTime', Date.now().toString());
+            document.getElementById('loginPage').style.display = 'none'; document.getElementById('dashboard').style.display = 'flex'; init();
+        } else { document.getElementById('loginError').textContent = 'بيانات الدخول غير صحيحة'; }
+    };
+    window.doLogout = () => { if (confirm('تاكيد تسجيل الخروج؟')) { localStorage.removeItem('adminAuth'); location.reload(); } };
+
+    if (localStorage.getItem('adminAuth') === 'true') {
+        if (Date.now() - parseInt(localStorage.getItem('adminLoginTime')||'0') < 86400000) {
+            document.getElementById('loginPage').style.display = 'none'; document.getElementById('dashboard').style.display = 'flex'; init();
+        } else { localStorage.removeItem('adminAuth'); }
+    }
+
+    function toast(m, t='info') { const el = document.createElement('div'); el.className = 'toast'; el.textContent = m; if (t==='success') el.style.borderColor='var(--success)'; if (t==='error') el.style.borderColor='var(--danger)'; document.body.appendChild(el); setTimeout(() => el.remove(), 3000); }
+    let confirmCb = null;
+    window.showConfirm = (title, msg, cb) => { document.getElementById('modalTitle').textContent = title; document.getElementById('modalMsg').textContent = msg; document.getElementById('modalConfirm').classList.add('show'); confirmCb = cb; };
+    document.getElementById('modalBtn').onclick = () => { if (confirmCb) confirmCb(); closeModal(); };
+    window.closeModal = () => { document.getElementById('modalConfirm').classList.remove('show'); confirmCb = null; };
+
+    async function loadAll() {
+        try {
+            const us = await get(ref(db, 'users')); allUsers = us.val() || {};
+            document.getElementById('totalUsersBadge').textContent = Object.keys(allUsers).length.toLocaleString('ar');
+            const ms = await get(ref(db, 'messages')); allMsgs = []; if (ms.exists()) ms.forEach(c => c.forEach(m => allMsgs.push({ chatId: c.key, id: m.key, ...m.val() })));
+            allMsgs.sort((a, b) => (b.timestamp||0) - (a.timestamp||0));
+            const ss = await get(ref(db, 'stories')); allStories = []; if (ss.exists()) ss.forEach(s => allStories.push({ id: s.key, ...s.val() }));
+        } catch (e) { console.error(e); }
+    }
+
+    async function init() { await loadAll(); loadStats(); autoRefreshInterval = setInterval(async () => { await loadAll(); const ap = document.querySelector('.page.active'); if (ap) switchPageContent(ap.id.replace('page-','')); }, 60000); }
+
+    window.refreshAll = async () => { const btn = document.querySelector('.btn-refresh'); btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري...'; await loadAll(); const ap = document.querySelector('.page.active'); if (ap) switchPageContent(ap.id.replace('page-','')); btn.disabled = false; btn.innerHTML = '<i class="fas fa-sync-alt"></i> تحديث'; toast('تم تحديث البيانات', 'success'); };
+
+    function loadStats() {
+        const now = Date.now(), today = new Date(); today.setHours(0,0,0,0); const todayTs = today.getTime(), monthTs = new Date(today.getFullYear(), today.getMonth(), 1).getTime(), yesterdayTs = todayTs - 86400000;
+        const usersArr = Object.values(allUsers);
+        document.getElementById('sTotalUsers').textContent = usersArr.length.toLocaleString('ar');
+        document.getElementById('sBlocked').textContent = usersArr.filter(u => u.blocked).length.toLocaleString('ar');
+        document.getElementById('sMsgToday').textContent = allMsgs.filter(m => m.timestamp > todayTs).length.toLocaleString('ar');
+        document.getElementById('sMsgMonth').textContent = allMsgs.filter(m => m.timestamp > monthTs).length.toLocaleString('ar');
+        document.getElementById('sStoriesToday').textContent = allStories.filter(s => s.timestamp > todayTs).length.toLocaleString('ar');
+        const nu = usersArr.filter(u => u.createdAt && u.createdAt > yesterdayTs && u.createdAt < todayTs).length;
+        document.getElementById('sTotalUsersChange').textContent = nu > 0 ? `+${nu} جديد` : '';
+    }
+
+    window.switchPage = (p) => {
+        document.querySelectorAll('.page').forEach(pg => pg.classList.remove('active'));
+        document.querySelectorAll('.sidebar-nav a').forEach(a => a.classList.remove('active'));
+        document.getElementById('page-'+p)?.classList.add('active');
+        document.querySelector(`[data-page="${p}"]`)?.classList.add('active');
+        document.getElementById('pageTitle').textContent = { stats:'الاحصائيات', users:'المستخدمين', chat:'الدردشة', stories:'الستوريات', radar:'الرادار', security:'اسئلة الامان' }[p]||'';
+        switchPageContent(p);
+    };
+
+    function switchPageContent(p) {
+        if (p === 'stats') loadStats();
+        else if (p === 'users') loadUsers();
+        else if (p === 'chat') loadMessages();
+        else if (p === 'stories') loadStories();
+        else if (p === 'radar') loadRadar();
+        else if (p === 'security') loadSecurity();
+    }
+
+    window.loadUsers = async (pg = 1) => {
+        currentPage = pg;
+        const search = (document.getElementById('userSearch')?.value || '').toLowerCase();
+        const filter = document.getElementById('userFilter')?.value || 'all';
+        if (Object.keys(allUsers).length === 0) await loadAll();
+        let usersArray = Object.entries(allUsers).map(([uid, userData]) => ({ uid, name: userData.name || 'بدون اسم', email: userData.email || '', phone: userData.phone || '', avatar: userData.avatar || '', photoBase64: userData.photoBase64 || '', photoURL: userData.photoURL || '', status: userData.status || 'offline', blocked: userData.blocked || false, createdAt: userData.createdAt || 0, lastSeen: userData.lastSeen || 0, security: userData.security || null }));
+        
+        const now = Date.now();
+        const twentyFourHoursAgo = now - 86400000;
+        document.getElementById('usersOnlineCount').textContent = usersArray.filter(u => u.status === 'online' && !u.blocked).length.toLocaleString('ar');
+        document.getElementById('usersInactiveCount').textContent = usersArray.filter(u => u.status !== 'online' && !u.blocked).length.toLocaleString('ar');
+        document.getElementById('usersBlockedCount').textContent = usersArray.filter(u => u.blocked).length.toLocaleString('ar');
+        document.getElementById('usersActive24hCount').textContent = usersArray.filter(u => { if (u.status === 'online') return true; if (u.lastSeen) { const ls = typeof u.lastSeen === 'number' ? u.lastSeen : new Date(u.lastSeen).getTime(); return ls > twentyFourHoursAgo; } return false; }).length.toLocaleString('ar');
+        
+        if (filter === 'online') usersArray = usersArray.filter(u => u.status === 'online');
+        if (filter === 'blocked') usersArray = usersArray.filter(u => u.blocked === true);
+        if (filter === 'inactive') usersArray = usersArray.filter(u => u.status !== 'online' && !u.blocked);
+        if (search) usersArray = usersArray.filter(u => (u.name||'').toLowerCase().includes(search) || (u.email||'').toLowerCase().includes(search) || (u.phone||'').toLowerCase().includes(search) || u.uid.includes(search));
+        usersArray.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        
+        const totalPages = Math.ceil(usersArray.length / PER_PAGE);
+        const pageUsers = usersArray.slice((pg-1)*PER_PAGE, pg*PER_PAGE);
+        const tableBody = document.getElementById('usersTable');
+        
+        if (pageUsers.length === 0) {
+            tableBody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:40px;">لا يوجد مستخدمين</td></tr>';
+        } else {
+            tableBody.innerHTML = pageUsers.map(user => {
+                let av = ''; if (user.photoBase64) av = `<img src="${user.photoBase64}" alt="${user.name}" style="width:100%;height:100%;object-fit:cover;">`; else if (user.photoURL) av = `<img src="${user.photoURL}" alt="${user.name}" style="width:100%;height:100%;object-fit:cover;">`; else av = user.avatar || (user.name ? user.name.charAt(0) : '?');
+                const cd = user.createdAt ? new Date(user.createdAt).toLocaleDateString('ar-LY', { year:'numeric', month:'short', day:'numeric' }) : 'غير معروف';
+                let ls = 'غير معروف'; if (user.lastSeen) { const d = new Date(typeof user.lastSeen === 'number' ? user.lastSeen : user.lastSeen); const dm = Math.floor((now - d) / 60000); if (dm < 1) ls = 'الان'; else if (dm < 60) ls = `منذ ${dm} دقيقة`; else if (dm < 1440) ls = `منذ ${Math.floor(dm/60)} ساعة`; else ls = d.toLocaleDateString('ar-LY', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' }); }
+                let sb = ''; if (user.blocked) sb = '<span class="badge badge-danger">محظور</span>'; else if (user.status === 'online') sb = '<span class="badge badge-success">نشط الان</span>'; else sb = '<span class="badge badge-warning">غير نشط</span>';
+                const sq = (user.security && user.security.question) ? user.security.question : 'غير محدد';
+                const ci = user.email || user.phone || 'غير متوفر';
+                return `<tr><td><div class="user-cell"><div class="user-avatar-xs">${av}</div><span style="font-weight:600;">${user.name}</span></div></td><td>${ci}</td><td>${sq}</td><td>${cd}</td><td>${sb}</td><td>${ls}</td><td><div style="display:flex;gap:4px;"><button class="btn btn-sm ${user.blocked?'btn-success':'btn-warning'}" onclick="toggleBlock('${user.uid}',${!user.blocked})">${user.blocked?'فك':'حظر'}</button><button class="btn btn-sm btn-danger" onclick="deleteUserConfirm('${user.uid}','${(user.name||'مستخدم').replace(/'/g,"\\'")}')">حذف</button></div></td></tr>`;
+            }).join('');
+        }
+        const pag = document.getElementById('usersPages'); pag.innerHTML = '';
+        for (let i = 1; i <= totalPages; i++) { const b = document.createElement('button'); b.textContent = i; if (i === pg) b.classList.add('active'); b.onclick = () => loadUsers(i); pag.appendChild(b); }
+    };
+
+    window.toggleBlock = (uid, block) => { showConfirm(block?'حظر':'فك حظر', 'تاكيد؟', async () => { await update(ref(db, `users/${uid}`), { blocked: block || null, status: block ? 'blocked' : 'offline', lastSeen: Date.now() }); await loadAll(); loadUsers(currentPage); loadStats(); toast(block?'تم الحظر':'تم فك الحظر', 'success'); }); };
+    window.deleteUserConfirm = (uid, name) => { showConfirm('حذف مستخدم', `حذف "${name}"؟`, async () => { await remove(ref(db, `users/${uid}`)); await loadAll(); loadUsers(currentPage); loadStats(); toast('تم الحذف', 'success'); }); };
+
+    window.loadMessages = () => { const s = (document.getElementById('msgSearch')?.value||'').toLowerCase(); const f = allMsgs.slice(0, 100).filter(m => !s || (m.text||'').toLowerCase().includes(s) || (m.senderName||'').toLowerCase().includes(s)); document.getElementById('messagesList').innerHTML = f.length === 0 ? '<div style="text-align:center;padding:50px;">لا توجد رسائل</div>' : f.map(m => `<div class="msg-item"><span class="msg-sender">${m.senderName||'مستخدم'}</span> <span class="msg-meta" style="float:left;">${m.timestamp?new Date(m.timestamp).toLocaleString('ar'):'-'}</span><div class="msg-body">${m.type==='image'?`<img src="${m.imageBase64}" onclick="window.open('${m.imageBase64}')">`:(m.text||'')}</div><button class="btn btn-xs btn-danger" onclick="deleteMsgConfirm('${m.chatId}','${m.id}')">حذف</button></div>`).join(''); };
+    window.deleteMsgConfirm = (chatId, msgId) => { showConfirm('حذف رسالة', 'متاكد؟', async () => { await remove(ref(db, `messages/${chatId}/${msgId}`)); await loadAll(); loadMessages(); loadStats(); toast('تم الحذف', 'success'); }); };
+
+    window.loadStories = () => { const a = allStories.filter(s => Date.now() - (s.timestamp||0) < 86400000).reverse(); document.getElementById('storiesGrid').innerHTML = a.length === 0 ? '<div style="text-align:center;padding:50px;grid-column:1/-1;">لا توجد ستوريات</div>' : a.map(s => `<div class="story-card-admin"><img src="${s.imageBase64||''}" onerror="this.style.display='none'"><div class="story-body"><strong>${s.userName||'مستخدم'}</strong><p>${s.caption||''}</p><div class="story-stats"><span>مشاهدات: ${Object.keys(s.views||{}).length}</span><span>اعجابات: ${Object.keys(s.likes||{}).length}</span></div><small>${new Date(s.timestamp).toLocaleString('ar')}</small><br><button class="btn btn-sm btn-danger" style="margin-top:8px;" onclick="deleteStoryConfirm('${s.id}')">حذف</button></div></div>`).join(''); };
+    window.deleteStoryConfirm = (id) => { showConfirm('حذف ستوري', 'متاكد؟', async () => { await remove(ref(db, `stories/${id}`)); await loadAll(); loadStories(); loadStats(); toast('تم الحذف', 'success'); }); };
+
+    window.loadRadar = () => { const wl = Object.entries(allUsers).filter(([uid, u]) => u.location?.lat && !u.blocked); document.getElementById('radarTable').innerHTML = wl.length === 0 ? '<tr><td colspan="7" style="text-align:center;padding:40px;">لا يوجد</td></tr>' : wl.map(([uid, u]) => `<tr><td>${u.name||'مستخدم'}</td><td>${u.location.lat.toFixed(6)}</td><td>${u.location.lng.toFixed(6)}</td><td>${u.location.accuracy?u.location.accuracy.toFixed(0)+'م':'-'}</td><td>${u.location.updated?new Date(u.location.updated).toLocaleString('ar'):'-'}</td><td><a href="https://maps.google.com?q=${u.location.lat},${u.location.lng}" target="_blank" class="btn btn-xs btn-info">خرائط</a></td><td><button class="btn btn-xs btn-warning" onclick="clearLoc('${uid}')">حذف</button></td></tr>`).join(''); };
+    window.clearLoc = (uid) => { showConfirm('حذف الموقع', 'متاكد؟', async () => { await update(ref(db, `users/${uid}/location`), { lat: null, lng: null }); await loadAll(); loadRadar(); toast('تم', 'success'); }); };
+
+    window.loadSecurity = () => { const ws = Object.entries(allUsers).filter(([uid, u]) => u.security?.question); document.getElementById('securityTable').innerHTML = ws.length === 0 ? '<tr><td colspan="5" style="text-align:center;padding:40px;">لا يوجد</td></tr>' : ws.map(([uid, u]) => `<tr><td>${u.name||'مستخدم'}</td><td>${u.phone||'-'}</td><td>${u.security.question}</td><td>${u.security.answer}</td><td>${u.security.passwordResetRequest ? `<span class="badge badge-warning">طلب اعادة تعيين</span><br><small>${u.security.requestedAt?new Date(u.security.requestedAt).toLocaleString('ar'):''}</small>` : '<span class="badge badge-success">لا يوجد</span>'}</td></tr>`).join(''); };
+
+    document.getElementById('adminPassword').addEventListener('keypress', e => { if (e.key === 'Enter') doLogin(); });
+</script>
+</body>
+</html>
